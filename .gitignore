@@ -1,0 +1,15 @@
+# Children's backups and exports must never be committed
+QuillPower backup*
+*backup*.json
+*export*.json
+*export*.csv
+backups/
+exports/
+
+# Local tool settings
+.claude/
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store

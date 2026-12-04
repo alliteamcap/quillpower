@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuillPower voice check</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main class="page narrow">
+    <h1>Voice check</h1>
+    <p>Listen to each word and sentence. If the voice is hard to understand, try another voice or a slower speed.</p>
+
+    <div class="panel">
+      <label class="field">Voice
+        <select id="voice"></select>
+      </label>
+      <label class="field">Speed <span id="rateValue">0.85</span>
+        <input id="rate" type="range" min="0.6" max="1.2" step="0.05" value="0.85">
+      </label>
+      <p id="status" class="note"></p>
+    </div>
+
+    <ul id="words" class="wordlist"></ul>
+
+    <h2>Voices on this device</h2>
+    <p class="note">QuillPower only uses voices marked <strong>on this device</strong>. Online voices send the text to a server, so they are never used.</p>
+    <ul id="allVoices" class="voicelist"></ul>
+  </main>
+
+  <script type="module">
+    import { speechSupported, loadVoices, pickVoice, speak } from './js/speech.js';
+
+    const words = [
+      { word: 'because',   sentence: 'I went inside because it started to rain.' },
+      { word: 'their',     sentence: 'The robins built their nest in the maple tree.' },
+      { word: 'separate',  sentence: 'Please keep the seeds in separate jars.' },
+      { word: 'necessary', sentence: 'Is it necessary to bring a coat today?' },
+      { word: 'beautiful', sentence: 'The cardinal has beautiful red feathers.' },
+    ];
+
+    const voiceSelect = document.getElementById('voice');
+    const rate = document.getElementById('rate');
+    const status = document.getElementById('status');
+    let localVoices = [];
+
+    rate.addEventListener('input', () => {
+      document.getElementById('rateValue').textContent = rate.value;
+    });
+
+    function currentVoice() {
+      return localVoices.find(v => v.name === voiceSelect.value) || null;
+    }
+
+    function say(text) {
+      const voice = currentVoice();
+      if (!voice) return;
+      speak(text, { voice, rate: Number(rate.value) });
+    }
+
+    const list = document.getElementById('words');
+    for (const w of words) {
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="word"></span>
+        <button type="button" data-say="word">Say word</button>
+        <button type="button" data-say="both">Word + sentence</button>`;
+      li.querySelector('.word').textContent = w.word;
+      li.querySelector('[data-say="word"]').onclick = () => say(w.word);
+      li.querySelector('[data-say="both"]').onclick = () => say(`${w.word}. ${w.sentence} ${w.word}.`);
+      list.appendChild(li);
+    }
+
+    async function init() {
+      if (!speechSupported()) {
+        status.textContent = 'This browser cannot speak. Try Chrome or Edge.';
+        return;
+      }
+      const voices = await loadVoices();
+      localVoices = voices.filter(v => v.localService && v.lang && v.lang.startsWith('en'));
+      const best = pickVoice(voices);
+
+      for (const v of localVoices) {
+        const opt = document.createElement('option');
+        opt.value = v.name;
+        opt.textContent = `${v.name} (${v.lang})`;
+        voiceSelect.appendChild(opt);
+      }
+      if (best) voiceSelect.value = best.name;
+      status.textContent = localVoices.length
+        ? `${localVoices.length} English voice(s) on this device.`
+        : 'No English voices on this device. Add one in the device language settings.';
+
+      const all = document.getElementById('allVoices');
+      for (const v of voices) {
+        const li = document.createElement('li');
+        li.textContent = `${v.name} (${v.lang}) `;
+        const tag = document.createElement('span');
+        tag.className = v.localService ? 'tag ok' : 'tag off';
+        tag.textContent = v.localService ? 'on this device' : 'online, not used';
+        li.appendChild(tag);
+        all.appendChild(li);
+      }
+    }
+    init();
+  </script>
+</body>
+</html>

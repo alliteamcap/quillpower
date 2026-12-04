@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuillPower tests</title>
+  <style>
+    body { font-family: Verdana, "Segoe UI", Roboto, Arial, sans-serif; background: #f7f1e3; color: #2f2b24; margin: 24px; line-height: 1.5; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 4px 8px; margin: 2px 0; border-radius: 6px; font-family: Consolas, "Cousine", monospace; font-size: 14px; }
+    li.pass { background: #e3efd9; }
+    li.fail { background: #f6d5cc; }
+    .summary { font-size: 20px; font-weight: bold; }
+    .summary.pass { color: #2f5d46; }
+    .summary.fail { color: #9a3f1e; }
+  </style>
+</head>
+<body>
+  <h1>QuillPower tests</h1>
+  <div id="out"></div>
+  <script type="module">
+    import { run } from './runner.js';
+    import './typing.test.js';
+    import './keyboard.test.js';
+    run(document.getElementById('out'));
+  </script>
+</body>
+</html>

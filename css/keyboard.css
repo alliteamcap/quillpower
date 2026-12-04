@@ -1,0 +1,80 @@
+/* On-screen keyboard. --fade: 1 = full finger colors, 0 = plain keys. */
+.keyboard {
+  --fade: 1;
+  --key-plain: #f3eddf;
+  --f-lp: #cdb8e8;  /* pinkies: lavender */
+  --f-lr: #a9cfe8;  /* ring: sky */
+  --f-lm: #b9ddb0;  /* middle: sage */
+  --f-li: #f3d08a;  /* left index: gold */
+  --f-ri: #f2b9a1;  /* right index: peach */
+  --f-rm: #b9ddb0;
+  --f-rr: #a9cfe8;
+  --f-rp: #cdb8e8;
+  --f-th: #ddd6c8;
+  background: #e9e1cf;
+  border-radius: 16px;
+  padding: 10px;
+  margin-top: 16px;
+  user-select: none;
+  max-width: 900px;
+}
+
+.kb-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.space-row { justify-content: center; }
+.space-row .kb-key { flex: 0 0 45%; }
+
+.kb-key {
+  --finger: var(--key-plain);
+  flex: 1 1 0; min-width: 0;
+  height: 48px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--finger) calc(var(--fade) * 100%), var(--key-plain));
+  border: 1px solid #cfc4ab;
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  color: var(--ink, #2f2b24);
+  font-size: 1rem; line-height: 1.1;
+  position: relative;
+  transition: transform 0.08s ease, box-shadow 0.15s ease;
+}
+.kb-key .kb-shift { font-size: 0.75rem; color: #6b6457; }
+
+.f-lp { --finger: var(--f-lp); } .f-lr { --finger: var(--f-lr); }
+.f-lm { --finger: var(--f-lm); } .f-li { --finger: var(--f-li); }
+.f-ri { --finger: var(--f-ri); } .f-rm { --finger: var(--f-rm); }
+.f-rr { --finger: var(--f-rr); } .f-rp { --finger: var(--f-rp); }
+.f-th { --finger: var(--f-th); }
+
+/* Home-row bumps on F and J */
+.kb-key.bump::after {
+  content: ''; position: absolute; bottom: 7px; left: 50%; width: 14px; height: 3px;
+  margin-left: -7px; border-radius: 2px; background: #6b6457;
+}
+
+/* Next key: thick outline and a lift (shape cue, not only color) */
+.kb-key.next {
+  box-shadow: 0 0 0 3px var(--forest, #2f5d46);
+  transform: translateY(-2px);
+  font-weight: 700;
+}
+
+.kb-key.pressed { animation: kb-press 0.25s ease; }
+.kb-key.oops { animation: kb-oops 0.25s ease; }
+@keyframes kb-press { 50% { transform: translateY(2px); filter: brightness(0.92); } }
+@keyframes kb-oops { 50% { box-shadow: 0 0 0 3px var(--amber, #b7791f); } }
+
+.kb-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; font-size: 0.85rem; }
+.kb-legend-item {
+  display: inline-flex; align-items: center; gap: 6px; color: #4d473c;
+}
+.kb-legend-item::before {
+  content: ''; width: 14px; height: 14px; border-radius: 4px;
+  background: color-mix(in srgb, var(--finger) calc(var(--fade) * 100%), var(--key-plain));
+  border: 1px solid #cfc4ab;
+}
+.keyboard.hidden { display: none; }
+
+@media (max-width: 600px) {
+  .kb-key { height: 36px; font-size: 0.8rem; }
+  .kb-row { gap: 3px; margin-bottom: 3px; }
+}

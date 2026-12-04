@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuillPower</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/keyboard.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M52 6C30 10 16 26 12 52l6-2c2-8 6-15 12-20-4 7-6 13-7 19 18-6 28-22 29-43z' fill='%232f5d46'/%3E%3C/svg%3E">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M52 6C30 10 16 26 12 52l6-2c2-8 6-15 12-20-4 7-6 13-7 19 18-6 28-22 29-43z" fill="#2f5d46"/>
+          <path d="M12 52 8 60" stroke="#2f5d46" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        QuillPower
+      </div>
+    </header>
+
+    <section aria-label="Choose practice">
+      <div class="modes" role="group" aria-label="Practice type">
+        <button type="button" data-mode="home" aria-pressed="true">Home row</button>
+        <button type="button" data-mode="birds" aria-pressed="false">Bird sentences</button>
+        <button type="button" data-mode="test" aria-pressed="false">1-minute test</button>
+      </div>
+      <div class="options">
+        <label class="toggle"><input type="checkbox" id="optCapitals"> Capitals and punctuation</label>
+        <label class="toggle"><input type="checkbox" id="optSpeed" checked> Show speed</label>
+        <label class="inline">Keyboard
+          <select id="optKeyboard">
+            <option value="1">Bright colors</option>
+            <option value="0.45">Soft colors</option>
+            <option value="0">Plain</option>
+            <option value="hide">Hidden</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="stats" aria-live="off">
+      <div class="stat"><span class="label" id="timeLabel">Time</span><span class="value" id="statTime">0:00</span></div>
+      <div class="stat" id="speedBox"><span class="label">Words per minute</span><span class="value" id="statWpm">–</span></div>
+      <div class="stat"><span class="label">Accuracy</span><span class="value" id="statAcc">100%</span></div>
+    </section>
+
+    <div class="passage-wrap">
+      <div id="passage" class="passage" tabindex="0" aria-label="Text to type"></div>
+      <p id="hint" class="hint"></p>
+    </div>
+
+    <section id="results" class="panel results" hidden aria-live="polite">
+      <h2>Nice work!</h2>
+      <p class="praise" id="praise"></p>
+      <div class="big" id="resultStats"></div>
+      <p class="practice-keys" id="practiceKeys"></p>
+      <div class="actions">
+        <button type="button" class="primary" id="btnNew">New text</button>
+        <button type="button" id="btnAgain">Same text again</button>
+      </div>
+    </section>
+
+    <div id="keyboard"></div>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
