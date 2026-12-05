@@ -66,6 +66,9 @@ images/birds/        bird images (later phases)
 - Max 2 profiles (`MAX_PROFILES`). Older backups are filled with defaults (`withDefaults`).
 - Backup file: `{ app: "QuillPower", type: "profile", schema, exportedAt, profile }`,
   named `QuillPower backup <nickname> YYYY MM DD.json`. Same id on restore = replace (after confirm).
+- Saving a backup uses the save dialog (`showSaveFilePicker`, id `quillpowerbackups`, so Chrome/Edge reopen the last folder);
+  browsers without it download to Downloads. On this laptop the parent's folder is `Documents\QuillPower backups` (outside the repo).
+- Avatars: robin, blue jay, cardinal, owl, puffin, peregrine falcon, penguin. Unknown avatar ids fall back to robin.
 
 ## Baseline check rules
 

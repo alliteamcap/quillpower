@@ -73,12 +73,40 @@ function download(name, text) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-function saveBackup(msgEl) {
+// Chrome and Edge (also on Chromebooks) let us ask where to save, and they
+// remember the last folder picked under this id. Other browsers download.
+const BACKUP_PICKER_ID = 'quillpowerbackups';
+
+async function saveBackup(msgEl) {
   const date = todayString();
+  const name = backupFileName(current, date);
+  const before = current.lastBackupAt;
   current.lastBackupAt = date;
+  const text = exportProfile(current, date);
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        id: BACKUP_PICKER_ID,
+        suggestedName: name,
+        startIn: 'documents',
+        types: [{ description: 'QuillPower backup', accept: { 'application/json': ['.json'] } }],
+      });
+      const w = await handle.createWritable();
+      await w.write(text);
+      await w.close();
+      save();
+      msgEl.textContent = `Backup saved as "${handle.name}".`;
+    } catch (err) {
+      current.lastBackupAt = before;
+      msgEl.textContent = err && err.name === 'AbortError'
+        ? 'Backup not saved. You can try again any time.'
+        : 'The backup could not be saved. Try again, or try another folder.';
+    }
+    return;
+  }
   save();
-  download(backupFileName(current, date), exportProfile(current, date));
-  msgEl.textContent = `Backup saved to your Downloads folder as "${backupFileName(current, date)}".`;
+  download(name, text);
+  msgEl.textContent = `Backup saved to your Downloads folder as "${name}".`;
 }
 
 async function loadWords() {
@@ -147,6 +175,7 @@ $('restoreFile').addEventListener('change', async e => {
     return;
   }
   if (action === 'replace' && !confirm(`Replace ${r.profile.nickname}'s progress on this device with the backup?`)) return;
+  if (!AVATARS.some(a => a.id === r.profile.avatar)) r.profile.avatar = AVATARS[0].id;
   try {
     store.saveProfile(r.profile);
   } catch {
@@ -333,10 +362,10 @@ function renderHome() {
   $('homeMsg').textContent = '';
 }
 
-$('btnBackup').addEventListener('click', () => { saveBackup($('homeMsg')); renderHomeBackupInfo(); });
-function renderHomeBackupInfo() {
-  $('homeBackupInfo').textContent = `Last backup: ${friendlyDate(current.lastBackupAt)}.`;
-}
+$('btnBackup').addEventListener('click', async () => {
+  await saveBackup($('homeMsg'));
+  if (current.lastBackupAt) $('homeBackupInfo').textContent = `Last backup: ${friendlyDate(current.lastBackupAt)}.`;
+});
 
 $('btnRemove').addEventListener('click', () => {
   const name = current.nickname;
