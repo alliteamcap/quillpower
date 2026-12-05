@@ -213,6 +213,29 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .voice-row input[type="range"] { accent-color: var(--forest); width: 180px; }
 .voice-row button { margin-bottom: 2px; }
 
+/* Sessions */
+.session-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.link-btn { border: none; background: none; color: var(--muted); text-decoration: underline; min-height: 36px; padding: 4px 8px; }
+.link-btn:hover { background: none; color: var(--forest); }
+.word-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.big-word { font-size: 2.6rem; font-weight: 700; letter-spacing: 0.1em; color: var(--forest); }
+.big-word mark {
+  background: var(--amber-soft); color: var(--rust); border-radius: 6px; padding: 0 2px;
+  box-shadow: inset 0 -4px 0 var(--amber); /* shape cue as well as color */
+}
+.word-card .flash-word:empty { display: none; }
+.pill { display: inline-block; font-size: 0.9rem; padding: 2px 12px; border-radius: 999px; background: var(--forest-soft); color: var(--forest); }
+.tip { font-size: 1.1rem; margin: 0; }
+.sentence { color: var(--muted); margin: 0; }
+.spell-form input {
+  font-size: 1.8rem; padding: 8px 14px; border: 2px solid var(--line); border-radius: 12px;
+  width: min(420px, 100%); letter-spacing: 0.06em; background: #fff; color: var(--ink);
+}
+.panel.good { border-color: var(--moss); background: #f1f6ec; }
+.panel.gentle { border-color: var(--amber); background: #fdf6e8; }
+.missed-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.missed-list .big-word { font-size: 1.6rem; }
+
 .practice-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
 /* Voice check page */

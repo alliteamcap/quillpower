@@ -130,10 +130,10 @@
         </div>
       </div>
       <div class="actions">
-        <button type="button" class="primary" id="btnSession" disabled>Start today's session</button>
+        <button type="button" class="primary" id="btnSession">Start today's session</button>
         <button type="button" id="btnPractice">Typing practice</button>
       </div>
-      <p class="note">Practice sessions with spelling words arrive in the next update. Typing practice is ready now.</p>
+      <p class="note" id="homeSessionNote"></p>
       <div class="cards" id="homeCards"></div>
       <div class="panel quiet">
         <h2>My voice</h2>
@@ -158,6 +158,11 @@
         </div>
         <p class="msg" id="homeMsg" role="status"></p>
       </div>
+    </section>
+
+    <!-- Today's session (built by js/session.js) -->
+    <section data-screen="session" hidden>
+      <div id="sessionRoot"></div>
     </section>
 
     <!-- Free typing practice -->

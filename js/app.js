@@ -10,6 +10,8 @@ import { homeRowDrill, birdPassage, testPassage } from './passages.js';
 import { pickBaselineWords, levelFromBaseline, isCorrectSpelling, LEVEL_NAMES } from './spelling.js';
 import { STAGES, stageFromBaseline } from './path.js';
 import { loadVoices, pickVoice, speak, stopSpeaking } from './speech.js';
+import { canStartSession, currentSession, positionOf, isCheck, masteredCount } from './schedule.js';
+import { startSession } from './session.js';
 
 const $ = id => document.getElementById(id);
 const { backend, persistent } = defaultBackend();
@@ -53,7 +55,9 @@ function save() {
 }
 
 function cycleLabel(p) {
-  return `Cycle ${p.cycle.number} · session ${p.cycle.session} of 5`;
+  return p.cycle.session === 5
+    ? `Cycle ${p.cycle.number} · session 5 of 5: check day`
+    : `Cycle ${p.cycle.number} · session ${p.cycle.session} of 5`;
 }
 
 function friendlyDate(iso) {
@@ -354,8 +358,16 @@ function renderHome() {
     card('Spelling level', `Level ${current.level}`, LEVEL_NAMES[current.level]),
     card('Keyboard path', STAGES[current.keyboardStage].name, `Stage ${current.keyboardStage + 1} of ${STAGES.length}`),
     card('Best typing', best ? `${Math.round(best)} WPM` : '–', `at ${current.accuracyTarget}%+ accuracy`),
-    card('Feathers', String(current.feathers), 'Earn them in sessions'),
+    card('Words mastered', String(masteredCount(current.spelling.words)), `${Object.keys(current.spelling.words).length} words met so far`),
+    card('Feathers', String(current.feathers), `Cycles finished: ${current.streak}`),
   );
+  const status = canStartSession(current, todayString());
+  const n = currentSession(current);
+  $('btnSession').disabled = !status.ok;
+  $('btnSession').textContent = isCheck(n) ? 'Start check day' : `Start session ${positionOf(n)}`;
+  $('homeSessionNote').textContent = status.ok
+    ? (isCheck(n) ? 'Check day: a spelling check of the words from this cycle.' : 'About 5 minutes: meet new words, then spell them from memory.')
+    : 'You finished a session today. Great work! The next one is ready tomorrow.';
   renderVoicePicker();
   $('homeBackupInfo').textContent = current.lastBackupAt
     ? `Last backup: ${friendlyDate(current.lastBackupAt)}.`
@@ -421,6 +433,25 @@ $('btnRemove').addEventListener('click', () => {
   if (!confirm(`Are you sure? This cannot be undone.`)) return;
   store.deleteProfile(current.id);
   renderPicker();
+});
+
+/* ---------- today's session ---------- */
+
+$('btnSession').addEventListener('click', async () => {
+  if (!canStartSession(current, todayString()).ok) return;
+  const bank = await loadWords();
+  if (!voices.length) voices = await loadVoices();
+  show('session');
+  startSession({
+    root: $('sessionRoot'),
+    profile: current,
+    save,
+    bank,
+    canSpeak: () => !!voiceForCurrent(),
+    speak: text => speak(text, { voice: voiceForCurrent(), rate: current.settings.rate }),
+    onHome: renderHome,
+    onBackup: msgEl => saveBackup(msgEl),
+  });
 });
 
 /* ---------- free typing practice ---------- */

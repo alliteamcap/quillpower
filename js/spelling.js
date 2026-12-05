@@ -19,6 +19,38 @@ export function isCorrectSpelling(typed, word) {
   return normalizeSpelling(typed) === normalizeSpelling(word);
 }
 
+/**
+ * For a missed word: which letters of the correct spelling to highlight.
+ * Letters that line up with what was typed (longest common subsequence) are not
+ * marked, so the child sees only the part to fix. Returns one boolean per letter.
+ */
+export function missMarks(correct, typed) {
+  const a = [...normalizeSpelling(correct)];
+  const b = [...normalizeSpelling(typed)];
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const marks = new Array(a.length).fill(true);
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { marks[i] = false; i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+    else j++;
+  }
+  return marks;
+}
+
+/** [start, end) of the tricky part inside the word, or null. */
+export function trickyRange(word, tricky) {
+  if (!tricky) return null;
+  const at = word.toLowerCase().indexOf(tricky.toLowerCase());
+  return at < 0 ? null : [at, at + tricky.length];
+}
+
 /* ---------- Baseline check ---------- */
 
 export const BASELINE_WORDS_PER_LEVEL = 4;

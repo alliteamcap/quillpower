@@ -49,10 +49,12 @@ js/profiles.js       pure: create/validate profile, record typing, backup export
 js/spelling.js       pure: spelling check (ignores capitals), baseline word pick + level
 js/path.js           keyboard path stages, baseline stage placement
 js/avatars.js        SVG bird avatars (placeholders)
-js/app.js            screens: picker, new player, baseline, home, typing practice
+js/schedule.js       pure: 5-session cycles, day rules, review boxes, what to practice/check, new word picking
+js/session.js        session screens: meet + recall (sessions 1-4), spelling check (session 5)
+js/app.js            screens: picker, new player, baseline, home, session, typing practice
 tests/index.html     browser test runner (open via the local server)
-tests/*.test.js      typing, keyboard, profiles/storage, baseline tests
-data/words.json      word bank (starter: 12 per level; Phase 3 grows to ~100 each)
+tests/*.test.js      typing, keyboard, profiles/storage, baseline, schedule, word bank tests
+data/words.json      word bank: ~100 per level; fields word, level, type, tricky, sentence, tip
 images/birds/        bird images (later phases)
 .nojekyll            GitHub Pages serves files as-is
 ```
@@ -61,7 +63,7 @@ images/birds/        bird images (later phases)
 
 - `quillpower.index` = `{ schema, profileIds }`; `quillpower.profile.<id>` = one child's profile.
 - Profile fields: `id, nickname, avatar, createdAt, accuracyTarget (90), level (1-3), wordsPerSession, keyboardStage,
-  baseline, spelling.words, cycle {number, session, lastSessionDate, history}, streak, typing {history, keys, checks},
+  baseline, spelling {words, checks}, cycle {number, session, lastSessionDate, history, inProgress}, streak, typing {history, keys, checks},
   feathers, birds, settings {voice, rate, keyboardFade, showSpeed, largeText, font, mute}, lastBackupAt`.
 - Max 3 profiles (`MAX_PROFILES`): two children plus one tester. Older backups are filled with defaults (`withDefaults`).
 - Backup file: `{ app: "QuillPower", type: "profile", schema, exportedAt, profile }`,
@@ -82,6 +84,22 @@ images/birds/        bird images (later phases)
 - No voice on the device: the word shows for 3 seconds instead.
 - Backup reminder shown at the end of the baseline (and later after each session 5 check).
 
+## Cycles and review boxes (js/schedule.js)
+
+- Sessions are counted, not days. Absolute session n; position 1-5 in the cycle; position 5 = check.
+- One session per day per child (`lastSessionDate`), which also keeps session 5 at least a day after session 4.
+  A cycle that runs past 7 days still ends with the check. Streak = finished cycles (days off never break it).
+- `cycle.inProgress = { n, newWords, answered }` lets a child stop and resume the same session with the same new words.
+- Word record (`spelling.words[lowercase word]`): `word, source, box, nextReview, metSession, tries, correct, wrong[], lastSeen, mastered, carry`.
+- Boxes: 0 every session, 1 every other session, 2 at the check, 3 two cycles later, 4 four cycles later, 5 mastered.
+  Practice correct: box +1 (max 2); box 1 -> review in n+2; box 2 -> this cycle's check (from sessions 1-3) or the next (session 4).
+  Check correct: box = max(box, 2) + 1 (box 3 -> +10 sessions, box 4 -> +20, box 5 mastered with date). Any miss -> box 0, next session.
+- Practice recall = today's new words + due words (boxes 0-1, up to 6). Check = words met in sessions 1-3 + last cycle's
+  session 4 + up to 5 older words due at a check (boxes 2-4).
+- New words: `wordsPerSession` (3) at the child's level, mixing types; falls through to the next level when a level runs out.
+  `priority` list is ready for the school list (Phase 4).
+- Feathers: +1 per word right first try, +2 per practice session, +5 per check.
+
 ## Scoring definitions (js/typing.js)
 
 - Typing is case-sensitive. (Spelling checks will ignore capitals.)
@@ -95,7 +113,8 @@ images/birds/        bird images (later phases)
 
 1. **Setup + typing screen** (live errors, on-screen keyboard, WPM, accuracy, scoring tests). DONE.
 2. **Profiles + storage**: profile picker, nickname + bird avatar, localStorage, export/import JSON per child, baseline check. DONE.
-3. Spelling + schedule: words.json (3 levels, ~100 each), meet/recall steps with speech, review boxes, 5-session cycles.
+3. **Spelling + schedule**: words.json (3 levels, ~100 each), meet/recall steps with speech, review boxes, 5-session cycles. DONE
+   (plus a basic session 5 spelling check so cycles can finish).
 4. Full practice session: keyboard path stages, sentence typing game, feathers, PIN parent page (words, CSV, charts), large text / dyslexia font / mute options.
 5. Session 5 check + automatic next-cycle adjustments.
 6. Field guide birds, rare and milestone birds, polish.
@@ -112,10 +131,20 @@ images/birds/        bird images (later phases)
   (cycle label, level, keyboard stage, best typing, feathers, backup, remove player), free typing practice saved per profile,
   backup download + restore from file, starter words.json (36 words). 46 tests passing.
 
+- Session 3 (2026-12-05): avatars redrawn as species SVGs (+ falcon, penguin, blue-footed booby; goldfinch removed),
+  3 players allowed (two children + tester), backup save dialog remembering the folder, per-player voice and speed.
+  Phase 3: words.json with 299 words (101/98/100), schedule.js (cycles, day rules, boxes), session.js (meet: see, hear,
+  tricky part highlighted, type twice; recall: hidden word spoken in a sentence, miss shows letters to fix and a retype;
+  basic check day with results and backup reminder), home shows session N of 5 / check day, words mastered, feathers.
+  Full cycle tested end to end in the browser. 63 tests passing.
+
 ### Next
-- Phase 3: grow words.json to ~100 per level (every homophone with a sentence); meet + recall steps with speech;
-  review boxes and per-word tracking; 5-session cycle rules (one session per day, session 5 at least a day after 4);
-  enable "Start today's session".
+- Phase 4: add session step 1 (posture + key lesson on the keyboard path, stage unlock at target 2 sessions in a row,
+  weak-key drills) and step 4 (3-minute sentence typing game from the cycle's words) and step 5 (reward); 12-15 minute timer
+  ending on a success; PIN parent page (add/paste words per child, this week's school list as `priority`, CSV import/export,
+  progress charts); large text, dyslexia font and mute options.
+- Phase 5: add the two 1-minute typing tests to check day and the next-cycle adjustments (words per session, level, carry-overs,
+  hide WPM / weak-key drills, speed game).
 - Remove player is not PIN-protected yet (Phase 4 parent PIN).
 - Decide on bundling a readable font into `fonts/` (Atkinson Hyperlegible or Lexend, both OFL); ask before downloading.
 - Dyslexia-friendly ideas waiting for approval: syllable chunks, pattern groups, letter-by-letter feedback on misses,

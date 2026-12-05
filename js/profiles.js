@@ -43,8 +43,8 @@ function defaults() {
     wordsPerSession: 3,
     keyboardStage: 0,         // index into STAGES in path.js
     baseline: null,
-    spelling: { words: {} },  // per-word records (Phase 3)
-    cycle: { number: 1, session: 1, lastSessionDate: null, history: [] },
+    spelling: { words: {}, checks: [] },  // per-word records keyed by lowercase word (see schedule.js)
+    cycle: { number: 1, session: 1, lastSessionDate: null, history: [], inProgress: null },
     streak: 0,
     typing: { history: [], keys: {}, checks: [] },
     feathers: 0,
