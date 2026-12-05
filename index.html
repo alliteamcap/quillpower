@@ -136,6 +136,20 @@
       <p class="note">Practice sessions with spelling words arrive in the next update. Typing practice is ready now.</p>
       <div class="cards" id="homeCards"></div>
       <div class="panel quiet">
+        <h2>My voice</h2>
+        <p class="note">The voice that reads your spelling words. Pick the one that is easiest for you to understand.</p>
+        <div class="voice-row">
+          <label class="field">Voice
+            <select id="homeVoice"></select>
+          </label>
+          <label class="field">Speed <span id="homeRateValue"></span>
+            <input id="homeRate" type="range" min="0.6" max="1.2" step="0.05">
+          </label>
+          <button type="button" id="btnTryVoice">Try it</button>
+        </div>
+        <p class="msg" id="voiceMsg" role="status"></p>
+      </div>
+      <div class="panel quiet">
         <h2>Backup</h2>
         <p id="homeBackupInfo"></p>
         <div class="actions">

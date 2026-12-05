@@ -69,6 +69,8 @@ images/birds/        bird images (later phases)
 - Saving a backup uses the save dialog (`showSaveFilePicker`, id `quillpowerbackups`, so Chrome/Edge reopen the last folder);
   browsers without it download to Downloads. On this laptop the parent's folder is `C:\ProjectsAI\QuillPower\QuillPower backups`,
   inside the project but git-ignored (`QuillPower backup*`). Never commit it; check `git status` before every commit.
+- Each player picks their own voice and speed on the home screen ("My voice"), saved in `settings.voice` / `settings.rate`.
+  Voice names differ per device; a missing voice falls back to the default local US English voice (with a note).
 - Avatars (js/avatars.js, species-specific SVG): robin, blue jay, cardinal, great horned owl, puffin, peregrine falcon,
   emperor penguin, blue-footed booby. Unknown avatar ids fall back to robin.
 

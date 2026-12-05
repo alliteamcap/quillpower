@@ -51,7 +51,7 @@ h2 { font-size: 1.35rem; margin-top: 1.5em; }
 
 /* Header */
 .topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 0 16px; border-bottom: 2px dashed var(--line); margin-bottom: 20px;
 }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--forest); font-size: 1.5rem; font-weight: 700; }
@@ -207,6 +207,11 @@ select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); b
 button.danger { border-color: var(--rust); color: var(--rust); }
 button.danger:hover { background: var(--rose-soft); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.voice-row { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-end; }
+.voice-row .field { margin: 0; }
+.voice-row input[type="range"] { accent-color: var(--forest); width: 180px; }
+.voice-row button { margin-bottom: 2px; }
 
 .practice-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 

@@ -356,6 +356,7 @@ function renderHome() {
     card('Best typing', best ? `${Math.round(best)} WPM` : '–', `at ${current.accuracyTarget}%+ accuracy`),
     card('Feathers', String(current.feathers), 'Earn them in sessions'),
   );
+  renderVoicePicker();
   $('homeBackupInfo').textContent = current.lastBackupAt
     ? `Last backup: ${friendlyDate(current.lastBackupAt)}.`
     : 'No backup saved yet.';
@@ -366,6 +367,53 @@ $('btnBackup').addEventListener('click', async () => {
   await saveBackup($('homeMsg'));
   if (current.lastBackupAt) $('homeBackupInfo').textContent = `Last backup: ${friendlyDate(current.lastBackupAt)}.`;
 });
+
+/* Each player picks their own voice and speed. Voice names differ between
+   devices, so a saved voice that is missing here falls back to the default. */
+async function renderVoicePicker() {
+  if (!voices.length) voices = await loadVoices();
+  const sel = $('homeVoice');
+  const local = voices.filter(v => v.localService && v.lang && v.lang.startsWith('en'));
+  sel.innerHTML = '';
+  for (const v of local) {
+    const opt = document.createElement('option');
+    opt.value = v.name;
+    opt.textContent = v.name.replace(/^Microsoft /, '').replace(/ - English.*$/, '') + ` (${v.lang})`;
+    sel.appendChild(opt);
+  }
+  const chosen = voiceForCurrent();
+  if (chosen) sel.value = chosen.name;
+  sel.disabled = !local.length;
+  $('btnTryVoice').disabled = !local.length;
+  $('homeRate').value = String(current.settings.rate);
+  $('homeRateValue').textContent = rateLabel(current.settings.rate);
+  $('voiceMsg').textContent = local.length ? '' : 'This device has no voice for reading words aloud.';
+  if (current.settings.voice && chosen && chosen.name !== current.settings.voice) {
+    $('voiceMsg').textContent = `Your usual voice is not on this device, so ${chosen.name.replace(/^Microsoft /, '').replace(/ - English.*$/, '')} is used here.`;
+  }
+}
+
+function rateLabel(r) {
+  return r < 0.8 ? 'slow' : r <= 0.95 ? 'gentle' : r <= 1.05 ? 'normal' : 'quick';
+}
+
+function tryVoice() {
+  const voice = voiceForCurrent();
+  if (voice) speak(`Hi ${current.nickname}. Let's spell the word beautiful.`, { voice, rate: current.settings.rate });
+}
+
+$('homeVoice').addEventListener('change', e => {
+  current.settings.voice = e.target.value;
+  save();
+  $('voiceMsg').textContent = '';
+  tryVoice();
+});
+$('homeRate').addEventListener('input', e => {
+  current.settings.rate = Number(e.target.value);
+  $('homeRateValue').textContent = rateLabel(current.settings.rate);
+});
+$('homeRate').addEventListener('change', () => { save(); tryVoice(); });
+$('btnTryVoice').addEventListener('click', tryVoice);
 
 $('btnRemove').addEventListener('click', () => {
   const name = current.nickname;
