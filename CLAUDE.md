@@ -43,13 +43,37 @@ js/typing.js         pure scoring: keystrokes, WPM, accuracy, per-key stats
 js/keyboard.js       on-screen keyboard: layout, finger map, highlight, fade
 js/passages.js       Phase 1 practice text (home-row drills, bird sentences)
 js/speech.js         Web Speech wrapper (local voices only)
-js/app.js            typing screen wiring
+js/typingview.js     reusable typing screen (passage, live stats, keyboard)
+js/storage.js        localStorage store (memory fallback if blocked)
+js/profiles.js       pure: create/validate profile, record typing, backup export/parse
+js/spelling.js       pure: spelling check (ignores capitals), baseline word pick + level
+js/path.js           keyboard path stages, baseline stage placement
+js/avatars.js        SVG bird avatars (placeholders)
+js/app.js            screens: picker, new player, baseline, home, typing practice
 tests/index.html     browser test runner (open via the local server)
-tests/runner.js      tiny test framework
-tests/typing.test.js scoring tests
-data/                words.json, birds.json (later phases)
-images/birds/        SVG placeholders (later phases)
+tests/*.test.js      typing, keyboard, profiles/storage, baseline tests
+data/words.json      word bank (starter: 12 per level; Phase 3 grows to ~100 each)
+images/birds/        bird images (later phases)
+.nojekyll            GitHub Pages serves files as-is
 ```
+
+## Data model (localStorage)
+
+- `quillpower.index` = `{ schema, profileIds }`; `quillpower.profile.<id>` = one child's profile.
+- Profile fields: `id, nickname, avatar, createdAt, accuracyTarget (90), level (1-3), wordsPerSession, keyboardStage,
+  baseline, spelling.words, cycle {number, session, lastSessionDate, history}, streak, typing {history, keys, checks},
+  feathers, birds, settings {voice, rate, keyboardFade, showSpeed, largeText, font, mute}, lastBackupAt`.
+- Max 2 profiles (`MAX_PROFILES`). Older backups are filled with defaults (`withDefaults`).
+- Backup file: `{ app: "QuillPower", type: "profile", schema, exportedAt, profile }`,
+  named `QuillPower backup <nickname> YYYY MM DD.json`. Same id on restore = replace (after confirm).
+
+## Baseline check rules
+
+- 1-minute lowercase typing test (WPM hidden during it) + 12 spoken words (4 per level, mixed types). No right/wrong shown during it.
+- Level: start at 1; each level passed at 75%+ in a row from level 1 moves up one, max 3.
+- Keyboard stage: first letter row (home, top, bottom) under the accuracy target or with fewer than 8 hits; all three at target = Shift stage.
+- No voice on the device: the word shows for 3 seconds instead.
+- Backup reminder shown at the end of the baseline (and later after each session 5 check).
 
 ## Scoring definitions (js/typing.js)
 
@@ -62,8 +86,8 @@ images/birds/        SVG placeholders (later phases)
 
 ## Phases
 
-1. **Setup + typing screen** (live errors, on-screen keyboard, WPM, accuracy, scoring tests). DONE, see status.
-2. Profiles + storage: profile picker, nickname + bird avatar, localStorage, export/import JSON per child, baseline check.
+1. **Setup + typing screen** (live errors, on-screen keyboard, WPM, accuracy, scoring tests). DONE.
+2. **Profiles + storage**: profile picker, nickname + bird avatar, localStorage, export/import JSON per child, baseline check. DONE.
 3. Spelling + schedule: words.json (3 levels, ~100 each), meet/recall steps with speech, review boxes, 5-session cycles.
 4. Full practice session: keyboard path stages, sentence typing game, feathers, PIN parent page (words, CSV, charts), large text / dyslexia font / mute options.
 5. Session 5 check + automatic next-cycle adjustments.
@@ -75,11 +99,20 @@ images/birds/        SVG placeholders (later phases)
 - Session 1 (2026-12-04): repo setup, CLAUDE.md, `.gitignore`, `serve.ps1`, `voicetest.html`, Phase 1 typing screen
   (passage + 1-minute test modes, live error marking, on-screen keyboard colored by finger with next-key highlight and fade setting,
   live WPM/accuracy/time, results with keys to practice), scoring tests in `tests/`.
+  Repo public at github.com/alliteamcap/quillpower; GitHub Pages live at https://alliteamcap.github.io/quillpower/.
+- Session 2 (2026-12-04): Phase 2. Profile picker (max 2), new player (nickname + 6 SVG bird avatars),
+  baseline check (typing + spoken spelling, sets level and keyboard stage, backup reminder), home screen
+  (cycle label, level, keyboard stage, best typing, feathers, backup, remove player), free typing practice saved per profile,
+  backup download + restore from file, starter words.json (36 words). 46 tests passing.
 
 ### Next
-- Parent checks the voice on the laptop (and a Chromebook) with `voicetest.html`.
+- Phase 3: grow words.json to ~100 per level (every homophone with a sentence); meet + recall steps with speech;
+  review boxes and per-word tracking; 5-session cycle rules (one session per day, session 5 at least a day after 4);
+  enable "Start today's session".
+- Remove player is not PIN-protected yet (Phase 4 parent PIN).
 - Decide on bundling a readable font into `fonts/` (Atkinson Hyperlegible or Lexend, both OFL); ask before downloading.
-- Phase 2: profiles + storage + baseline check + export/import.
+- Dyslexia-friendly ideas waiting for approval: syllable chunks, pattern groups, letter-by-letter feedback on misses,
+  read-aloud instructions, optional tinted background, extra-spacing setting.
 
 ### Open questions
 - Are the Chromebooks personal or school-managed? (School-managed may block the site or wipe localStorage on sign-out.)

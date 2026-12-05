@@ -133,6 +133,82 @@ select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); b
 }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 
+/* Header: current player */
+.who { display: flex; align-items: center; gap: 10px; }
+.who[hidden] { display: none; }
+.who-avatar svg { display: block; }
+.who-name { font-weight: 700; }
+.who button { min-height: 36px; padding: 4px 14px; font-size: 1rem; }
+
+.banner {
+  background: var(--amber-soft); border: 1px solid var(--amber); border-radius: var(--radius);
+  padding: 10px 16px; margin: 0 0 16px;
+}
+
+.msg { min-height: 1.6em; color: var(--forest); font-weight: 700; margin: 8px 0; }
+
+/* Profile picker */
+.profile-grid { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0 24px; }
+.profile-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 200px; padding: 18px 12px; border-radius: 20px;
+  background: var(--panel); border: 2px solid var(--line); color: var(--ink);
+}
+.profile-card:hover { border-color: var(--forest); background: var(--panel); transform: translateY(-2px); }
+.profile-card .pc-name { font-size: 1.3rem; font-weight: 700; color: var(--forest); }
+.profile-card .pc-sub { font-size: 0.95rem; color: var(--muted); }
+.profile-card.add { border-style: dashed; justify-content: center; min-height: 170px; }
+.profile-card .plus { font-size: 3rem; line-height: 1; color: var(--moss); }
+
+.panel.quiet { background: transparent; }
+.filebtn {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px;
+  border: 2px solid var(--forest); border-radius: 999px; color: var(--forest); cursor: pointer;
+}
+.filebtn:hover { background: var(--forest-soft); }
+.filebtn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.filebtn:focus-within { outline: 3px solid var(--sky); outline-offset: 3px; }
+
+/* New player */
+#nickname { font-size: 1.3rem; padding: 8px 12px; border: 2px solid var(--line); border-radius: 10px; max-width: 360px; background: #fff; color: var(--ink); }
+.avatar-grid { border: none; padding: 0; margin: 16px 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.avatar-grid legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.avatar-choice {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+  padding: 10px 12px; border: 2px solid var(--line); border-radius: 16px; background: var(--panel); width: 120px;
+}
+.avatar-choice input { position: absolute; opacity: 0; }
+.avatar-choice:has(input:checked) { border-color: var(--forest); box-shadow: 0 0 0 3px var(--forest-soft); font-weight: 700; }
+.avatar-choice:has(input:focus-visible) { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+/* Baseline */
+.steps li { margin: 6px 0; }
+.progress { color: var(--muted); font-weight: 700; }
+.spell-card { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.flash-word { font-size: 2.4rem; font-weight: 700; color: var(--forest); min-height: 1.4em; margin: 0; letter-spacing: 0.08em; }
+.spell-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+#spellInput {
+  font-size: 1.8rem; padding: 8px 14px; border: 2px solid var(--line); border-radius: 12px;
+  width: min(420px, 100%); letter-spacing: 0.06em; background: #fff; color: var(--ink);
+}
+.praise { font-size: 1.3rem; color: var(--forest); font-weight: 700; }
+
+/* Cards */
+.cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.card { flex: 1 1 180px; }
+.card .value { display: block; font-size: 1.4rem; }
+.card-note { display: block; font-size: 0.9rem; color: var(--muted); }
+
+/* Home */
+.home-hero { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.home-hero h1 { margin: 0; }
+.cycle-label { margin: 4px 0 0; font-size: 1.2rem; font-weight: 700; color: var(--moss); }
+button.danger { border-color: var(--rust); color: var(--rust); }
+button.danger:hover { background: var(--rose-soft); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.practice-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
 /* Voice check page */
 .wordlist { list-style: none; padding: 0; }
 .wordlist li {

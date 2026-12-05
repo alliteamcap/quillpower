@@ -153,7 +153,10 @@ export function summarize(run, now) {
   const chars = correctChars(run);
   const keys = {};
   for (const [k, s] of Object.entries(run.keyStats)) {
-    keys[k] = { hits: s.hits, errors: s.errors, avgMs: averageKeyMs(s), typedInstead: { ...s.typedInstead } };
+    keys[k] = {
+      hits: s.hits, errors: s.errors, timedHits: s.timedHits, totalMs: s.totalMs,
+      avgMs: averageKeyMs(s), typedInstead: { ...s.typedInstead },
+    };
   }
   return {
     ms,

@@ -1,0 +1,43 @@
+{
+  "about": "Commonly misspelled US English words. level: 1 everyday, 2 grades 4-5, 3 grades 6-7. type: homophone, double letter, silent letter, ie/ei, or tricky part. Starter set; Phase 3 grows each level to about 100.",
+  "words": [
+    { "word": "because", "level": 1, "type": "tricky part", "sentence": "I wore boots because it was muddy.", "tip": "Big Elephants Can Always Understand Small Elephants." },
+    { "word": "said", "level": 1, "type": "tricky part", "sentence": "She said the owl was asleep.", "tip": "It sounds like sed, but it is spelled s-a-i-d." },
+    { "word": "friend", "level": 1, "type": "ie/ei", "sentence": "My friend saw a heron at the pond.", "tip": "A friend is there to the end: fri + end." },
+    { "word": "their", "level": 1, "type": "homophone", "sentence": "The geese flapped their wings.", "tip": "Their means belonging to them. It has heir inside it, and an heir owns things." },
+    { "word": "there", "level": 1, "type": "homophone", "sentence": "There is a nest in that tree.", "tip": "There is about a place, and it has here inside it." },
+    { "word": "hear", "level": 1, "type": "homophone", "sentence": "Can you hear the woodpecker?", "tip": "You hear with your ear." },
+    { "word": "know", "level": 1, "type": "silent letter", "sentence": "I know the name of that bird.", "tip": "The k is silent. Know is in knowledge." },
+    { "word": "write", "level": 1, "type": "silent letter", "sentence": "Write the bird's name in your notebook.", "tip": "The w is silent, like in wrist, which you write with." },
+    { "word": "would", "level": 1, "type": "silent letter", "sentence": "Would you like to feed the ducks?", "tip": "Would, could and should all end in o-u-l-d." },
+    { "word": "little", "level": 1, "type": "double letter", "sentence": "A little wren sang on the fence.", "tip": "Two t's in the middle: lit + tle." },
+    { "word": "happened", "level": 1, "type": "double letter", "sentence": "What happened to the bird feeder?", "tip": "Happen has a double p, then add ed." },
+    { "word": "again", "level": 1, "type": "tricky part", "sentence": "The robin came back again today.", "tip": "A gain: again." },
+
+    { "word": "necessary", "level": 2, "type": "double letter", "sentence": "Is it necessary to bring binoculars?", "tip": "One collar, two sleeves: one c, two s's." },
+    { "word": "different", "level": 2, "type": "double letter", "sentence": "Each egg was a different color.", "tip": "Say it slowly: dif-fer-ent. Two f's." },
+    { "word": "address", "level": 2, "type": "double letter", "sentence": "Write the address on the envelope.", "tip": "Add a dress: a-dd-re-ss." },
+    { "word": "tomorrow", "level": 2, "type": "double letter", "sentence": "We will watch for hawks tomorrow.", "tip": "One m, two r's: to-mor-row." },
+    { "word": "believe", "level": 2, "type": "ie/ei", "sentence": "I believe that bird is a sparrow.", "tip": "Never believe a lie: be-lie-ve." },
+    { "word": "piece", "level": 2, "type": "homophone", "sentence": "The jay took a piece of bread.", "tip": "A piece of pie." },
+    { "word": "weird", "level": 2, "type": "ie/ei", "sentence": "The heron made a weird croaking sound.", "tip": "Weird is weird: it breaks the i before e rule." },
+    { "word": "whole", "level": 2, "type": "homophone", "sentence": "The pelican swallowed the fish whole.", "tip": "Whole means all of it. It starts with wh, like what." },
+    { "word": "knowledge", "level": 2, "type": "silent letter", "sentence": "Her knowledge of owls is amazing.", "tip": "Know + ledge, with a silent k." },
+    { "word": "separate", "level": 2, "type": "tricky part", "sentence": "Keep the seeds in separate jars.", "tip": "There is a rat in separate." },
+    { "word": "beautiful", "level": 2, "type": "tricky part", "sentence": "The cardinal has beautiful red feathers.", "tip": "Big Elephants Are Ugly: b-e-a-u." },
+    { "word": "surprise", "level": 2, "type": "tricky part", "sentence": "The baby birds were a nice surprise.", "tip": "Sur + prise. Don't forget the first r." },
+
+    { "word": "accommodate", "level": 3, "type": "double letter", "sentence": "The big nest can accommodate four chicks.", "tip": "It is big enough for two c's and two m's." },
+    { "word": "embarrass", "level": 3, "type": "double letter", "sentence": "Tripping in front of the class would embarrass me.", "tip": "Two r's and two s's: you turn really red and smile shyly." },
+    { "word": "occasion", "level": 3, "type": "double letter", "sentence": "Seeing an eagle was a special occasion.", "tip": "Two c's, one s." },
+    { "word": "receive", "level": 3, "type": "ie/ei", "sentence": "Did you receive my letter about the bird count?", "tip": "i before e, except after c." },
+    { "word": "achieve", "level": 3, "type": "ie/ei", "sentence": "You can achieve your goal with practice.", "tip": "No c right before the ie, so i comes first." },
+    { "word": "foreign", "level": 3, "type": "ie/ei", "sentence": "Some birds fly to foreign countries in winter.", "tip": "Foreign breaks the rule, and it has a silent g." },
+    { "word": "rhythm", "level": 3, "type": "silent letter", "sentence": "The woodpecker tapped a steady rhythm.", "tip": "Rhythm Helps Your Two Hips Move." },
+    { "word": "government", "level": 3, "type": "silent letter", "sentence": "The government protects some wetlands.", "tip": "Govern + ment. Keep the n." },
+    { "word": "principal", "level": 3, "type": "homophone", "sentence": "The principal visited our classroom.", "tip": "The principal is your pal." },
+    { "word": "stationary", "level": 3, "type": "homophone", "sentence": "The heron stood stationary in the water.", "tip": "Stationary with an a means standing still." },
+    { "word": "definitely", "level": 3, "type": "tricky part", "sentence": "That is definitely a hummingbird.", "tip": "It has finite inside it: de-finite-ly." },
+    { "word": "environment", "level": 3, "type": "silent letter", "sentence": "Birds need a clean environment.", "tip": "There is iron in environment: env-iron-ment." }
+  ]
+}

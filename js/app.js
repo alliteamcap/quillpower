@@ -1,100 +1,412 @@
-// Phase 1: typing screen. Profiles, sessions and saving come in later phases.
-import { createRun, applyKey, summarize, isTimeUp, finishRun, elapsedMs, isFinished } from './typing.js';
-import { renderKeyboard } from './keyboard.js';
+// QuillPower app: screens, profiles, baseline check, free typing practice.
+import { createStore, defaultBackend } from './storage.js';
+import {
+  MAX_PROFILES, createProfile, validateNickname, needsBaseline, recordTyping, todayString,
+  backupFileName, exportProfile, parseBackup, importAction,
+} from './profiles.js';
+import { AVATARS, birdSvg } from './avatars.js';
+import { createTypingView, fmtTime } from './typingview.js';
 import { homeRowDrill, birdPassage, testPassage } from './passages.js';
+import { pickBaselineWords, levelFromBaseline, isCorrectSpelling, LEVEL_NAMES } from './spelling.js';
+import { STAGES, stageFromBaseline } from './path.js';
+import { loadVoices, pickVoice, speak, stopSpeaking } from './speech.js';
 
-const TEST_MS = 60000;
 const $ = id => document.getElementById(id);
+const { backend, persistent } = defaultBackend();
+const store = createStore(backend);
+$('storageWarning').hidden = persistent;
 
-const passageEl = $('passage');
-const hintEl = $('hint');
-const resultsEl = $('results');
-const kb = renderKeyboard($('keyboard'));
+let profiles = [];
+let current = null;
+let voices = [];
+let wordsCache = null;
+
+/* ---------- helpers ---------- */
+
+function show(screen) {
+  stopSpeaking();
+  practiceView.stop();
+  baselineView.stop();
+  document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== screen; });
+  $('who').hidden = !current || screen === 'picker' || screen === 'create';
+  if (current) {
+    $('whoAvatar').innerHTML = birdSvg(current.avatar, { size: 32 });
+    $('whoName').textContent = current.nickname;
+  }
+  window.scrollTo(0, 0);
+}
+
+function showStep(step) {
+  document.querySelectorAll('[data-screen="baseline"] [data-step]').forEach(s => { s.hidden = s.dataset.step !== step; });
+  window.scrollTo(0, 0);
+}
+
+function save() {
+  try {
+    store.saveProfile(current);
+    return true;
+  } catch {
+    $('storageWarning').hidden = false;
+    $('storageWarning').textContent = 'This browser is out of space for QuillPower. Save a backup file now.';
+    return false;
+  }
+}
+
+function cycleLabel(p) {
+  return `Cycle ${p.cycle.number} · session ${p.cycle.session} of 5`;
+}
+
+function friendlyDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+function download(name, text) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function saveBackup(msgEl) {
+  const date = todayString();
+  current.lastBackupAt = date;
+  save();
+  download(backupFileName(current, date), exportProfile(current, date));
+  msgEl.textContent = `Backup saved to your Downloads folder as "${backupFileName(current, date)}".`;
+}
+
+async function loadWords() {
+  if (!wordsCache) {
+    const res = await fetch('data/words.json');
+    wordsCache = (await res.json()).words;
+  }
+  return wordsCache;
+}
+
+function card(label, value, note = '') {
+  const d = document.createElement('div');
+  d.className = 'stat card';
+  d.innerHTML = '<span class="label"></span><span class="value"></span><span class="card-note"></span>';
+  d.querySelector('.label').textContent = label;
+  d.querySelector('.value').textContent = value;
+  d.querySelector('.card-note').textContent = note;
+  return d;
+}
+
+/* ---------- picker ---------- */
+
+function renderPicker() {
+  profiles = store.loadProfiles();
+  const grid = $('profileGrid');
+  grid.innerHTML = '';
+  for (const p of profiles) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'profile-card';
+    b.innerHTML = `${birdSvg(p.avatar, { size: 88 })}<span class="pc-name"></span><span class="pc-sub"></span>`;
+    b.querySelector('.pc-name').textContent = p.nickname;
+    b.querySelector('.pc-sub').textContent = needsBaseline(p) ? 'Ready to start' : cycleLabel(p);
+    b.addEventListener('click', () => openProfile(p.id));
+    grid.appendChild(b);
+  }
+  if (profiles.length < MAX_PROFILES) {
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'profile-card add';
+    add.innerHTML = '<span class="plus" aria-hidden="true">+</span><span class="pc-name">New player</span>';
+    add.addEventListener('click', openCreate);
+    grid.appendChild(add);
+  }
+  current = null;
+  show('picker');
+}
+
+function openProfile(id) {
+  current = store.loadProfile(id);
+  if (!current) { renderPicker(); return; }
+  if (needsBaseline(current)) startBaseline();
+  else renderHome();
+}
+
+$('restoreFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const msg = $('restoreMsg');
+  const r = parseBackup(await file.text());
+  if (!r.ok) { msg.textContent = r.message; return; }
+  const action = importAction(store.loadProfiles(), r.profile);
+  if (action === 'full') {
+    msg.textContent = `There are already ${MAX_PROFILES} players here. Remove one first to restore this backup.`;
+    return;
+  }
+  if (action === 'replace' && !confirm(`Replace ${r.profile.nickname}'s progress on this device with the backup?`)) return;
+  try {
+    store.saveProfile(r.profile);
+  } catch {
+    msg.textContent = 'This browser has no room to save the backup.';
+    return;
+  }
+  renderPicker();
+  $('restoreMsg').textContent = `Restored ${r.profile.nickname}.`;
+});
+
+/* ---------- create ---------- */
+
+function openCreate() {
+  $('nickname').value = '';
+  $('createMsg').textContent = '';
+  const grid = $('avatarGrid');
+  grid.querySelectorAll('label').forEach(l => l.remove());
+  AVATARS.forEach((a, i) => {
+    const label = document.createElement('label');
+    label.className = 'avatar-choice';
+    label.innerHTML = `<input type="radio" name="avatar" value="${a.id}" ${i === 0 ? 'checked' : ''}>${birdSvg(a.id, { size: 72 })}<span></span>`;
+    label.querySelector('span').textContent = a.name;
+    grid.appendChild(label);
+  });
+  show('create');
+  $('nickname').focus();
+}
+
+$('createForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = validateNickname($('nickname').value);
+  if (!v.ok) { $('createMsg').textContent = v.message; return; }
+  if (store.loadProfiles().some(p => p.nickname.toLowerCase() === v.name.toLowerCase())) {
+    $('createMsg').textContent = 'That nickname is taken here. Try another one.';
+    return;
+  }
+  const avatar = document.querySelector('input[name="avatar"]:checked').value;
+  current = createProfile({ nickname: v.name, avatar });
+  if (!save()) return;
+  startBaseline();
+});
+
+document.querySelectorAll('[data-go="picker"]').forEach(b => b.addEventListener('click', renderPicker));
+$('btnSwitch').addEventListener('click', renderPicker);
+
+/* ---------- baseline check ---------- */
+
+const baseline = { typing: null, words: [], index: 0, answers: [] };
+
+const baselineView = createTypingView($('baselineTyping'), {
+  showSpeed: false,
+  onFinish(summary) {
+    baseline.typing = summary;
+    $('noVoiceNote').hidden = !!voiceForCurrent();
+    showStep('spellintro');
+    $('btnSpellStart').focus();
+  },
+});
+
+function voiceForCurrent() {
+  return current ? pickVoice(voices, current.settings.voice) : null;
+}
+
+async function startBaseline() {
+  baseline.typing = null;
+  baseline.answers = [];
+  baseline.index = 0;
+  baseline.words = pickBaselineWords(await loadWords());
+  show('baseline');
+  showStep('intro');
+  $('btnBaselineStart').focus();
+}
+
+$('btnBaselineStart').addEventListener('click', () => {
+  showStep('typing');
+  baselineView.setKeyboardFade(current.settings.keyboardFade);
+  baselineView.start(testPassage({ capitals: false }), {
+    limitMs: 60000,
+    hint: 'Start typing when you are ready. The clock starts with your first key and runs for one minute.',
+  });
+});
+
+$('btnSpellStart').addEventListener('click', () => {
+  showStep('spelling');
+  presentWord();
+});
+
+function sayCurrentWord() {
+  const w = baseline.words[baseline.index];
+  const voice = voiceForCurrent();
+  const flash = $('flashWord');
+  if (voice) {
+    flash.textContent = '';
+    speak(`${w.word}. ${w.sentence} ${w.word}.`, { voice, rate: current.settings.rate });
+  } else {
+    flash.textContent = w.word;
+    setTimeout(() => { if (flash.textContent === w.word) flash.textContent = ''; }, 3000);
+  }
+}
+
+function presentWord() {
+  $('spellProgress').textContent = `Word ${baseline.index + 1} of ${baseline.words.length}`;
+  $('spellInput').value = '';
+  $('spellInput').focus();
+  sayCurrentWord();
+}
+
+$('btnHear').addEventListener('click', () => { sayCurrentWord(); $('spellInput').focus(); });
+
+$('spellForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const typed = $('spellInput').value;
+  if (!typed.trim()) { $('spellInput').focus(); return; }
+  const w = baseline.words[baseline.index];
+  baseline.answers.push({ word: w.word, level: w.level, typed: typed.trim(), correct: isCorrectSpelling(typed, w.word) });
+  baseline.index += 1;
+  if (baseline.index < baseline.words.length) presentWord();
+  else finishBaseline();
+});
+
+function finishBaseline() {
+  stopSpeaking();
+  const date = todayString();
+  const scores = [1, 2, 3].map(level => {
+    const a = baseline.answers.filter(x => x.level === level);
+    return { level, correct: a.filter(x => x.correct).length, total: a.length };
+  });
+  const level = levelFromBaseline(scores);
+  const t = baseline.typing;
+  const stage = stageFromBaseline(t.keys, current.accuracyTarget);
+
+  current.level = level;
+  current.keyboardStage = stage;
+  current.baseline = {
+    date, level, stage, levelScores: scores,
+    wpm: Math.round(t.wpm * 10) / 10,
+    accuracy: Math.round(t.accuracy * 10) / 10,
+    words: baseline.answers,
+  };
+  recordTyping(current, t, { kind: 'baseline', date });
+  current.typing.checks.push({ date, kind: 'baseline', wpm: current.baseline.wpm, accuracy: current.baseline.accuracy });
+  save();
+
+  const right = baseline.answers.filter(a => a.correct).length;
+  const spellLine = right >= baseline.answers.length / 2
+    ? `spelled ${right} of ${baseline.answers.length} words right`
+    : `worked through all ${baseline.answers.length} spelling words`;
+  $('baselinePraise').textContent =
+    `You typed ${Math.round(t.wpm)} words per minute and ${spellLine}. That gives us a great starting point.`;
+  const cards = $('baselineCards');
+  cards.innerHTML = '';
+  cards.append(
+    card('Spelling level', `Level ${level}`, LEVEL_NAMES[level]),
+    card('Keyboard path', STAGES[stage].name, 'Your first key lesson'),
+    card('Typing', `${Math.round(t.wpm)} WPM`, `${Math.round(t.accuracy)}% accuracy`),
+  );
+  $('baselineBackupMsg').textContent = '';
+  showStep('done');
+  $('btnBaselineBackup').focus();
+}
+
+$('btnBaselineBackup').addEventListener('click', () => saveBackup($('baselineBackupMsg')));
+$('btnBaselineHome').addEventListener('click', renderHome);
+
+/* ---------- home ---------- */
+
+function renderHome() {
+  show('home');
+  $('homeAvatar').innerHTML = birdSvg(current.avatar, { size: 96 });
+  $('homeHello').textContent = `Hi, ${current.nickname}!`;
+  $('homeCycle').textContent = cycleLabel(current);
+  const best = current.typing.history.reduce((m, h) => (h.accuracy >= current.accuracyTarget && h.wpm > m ? h.wpm : m), 0);
+  const cards = $('homeCards');
+  cards.innerHTML = '';
+  cards.append(
+    card('Spelling level', `Level ${current.level}`, LEVEL_NAMES[current.level]),
+    card('Keyboard path', STAGES[current.keyboardStage].name, `Stage ${current.keyboardStage + 1} of ${STAGES.length}`),
+    card('Best typing', best ? `${Math.round(best)} WPM` : '–', `at ${current.accuracyTarget}%+ accuracy`),
+    card('Feathers', String(current.feathers), 'Earn them in sessions'),
+  );
+  $('homeBackupInfo').textContent = current.lastBackupAt
+    ? `Last backup: ${friendlyDate(current.lastBackupAt)}.`
+    : 'No backup saved yet.';
+  $('homeMsg').textContent = '';
+}
+
+$('btnBackup').addEventListener('click', () => { saveBackup($('homeMsg')); renderHomeBackupInfo(); });
+function renderHomeBackupInfo() {
+  $('homeBackupInfo').textContent = `Last backup: ${friendlyDate(current.lastBackupAt)}.`;
+}
+
+$('btnRemove').addEventListener('click', () => {
+  const name = current.nickname;
+  if (!confirm(`Remove ${name} from this device? All of ${name}'s progress here will be deleted.\n\nSave a backup first if you might want it later.`)) return;
+  if (!confirm(`Are you sure? This cannot be undone.`)) return;
+  store.deleteProfile(current.id);
+  renderPicker();
+});
+
+/* ---------- free typing practice ---------- */
 
 let mode = 'home';
-let run = null;
-let spans = [];
-let ticker = null;
-let previous = null; // last result on this page, for "better than last time"
+let lastPractice = null;
 
-function makeTarget() {
+const practiceView = createTypingView($('practiceTyping'), {
+  onFinish(summary) {
+    recordTyping(current, summary, { kind: 'practice' });
+    save();
+    showPracticeResults(summary);
+  },
+});
+
+function practiceTarget() {
   const capitals = $('optCapitals').checked;
   if (mode === 'home') return homeRowDrill(14);
   if (mode === 'birds') return birdPassage({ sentences: 2, capitals });
   return testPassage({ capitals });
 }
 
-function start(target = makeTarget()) {
-  clearInterval(ticker);
-  run = createRun(target, { limitMs: mode === 'test' ? TEST_MS : null });
-  passageEl.innerHTML = '';
-  spans = [...target].map(ch => {
-    const s = document.createElement('span');
-    s.className = 'ch todo';
-    s.textContent = ch;
-    passageEl.appendChild(s);
-    return s;
+function startPractice(target = practiceTarget()) {
+  $('results').hidden = true;
+  practiceView.start(target, { limitMs: mode === 'test' ? 60000 : null });
+}
+
+$('btnPractice').addEventListener('click', () => {
+  show('practice');
+  $('optSpeed').checked = current.settings.showSpeed;
+  $('optKeyboard').value = String(current.settings.keyboardFade);
+  practiceView.setShowSpeed(current.settings.showSpeed);
+  practiceView.setKeyboardFade(current.settings.keyboardFade);
+  lastPractice = null;
+  startPractice();
+});
+$('btnPracticeBack').addEventListener('click', renderHome);
+
+document.querySelectorAll('[data-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    mode = btn.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    btn.blur();
+    startPractice();
   });
-  passageEl.scrollTop = 0;
-  resultsEl.hidden = true;
-  markCurrent();
-  updateStats();
-  hintEl.className = 'hint';
-  hintEl.textContent = 'Start typing when you are ready. The clock starts with your first key.';
-  passageEl.focus({ preventScroll: true });
-}
+});
 
-function markCurrent() {
-  const pos = run.typed.length;
-  passageEl.querySelectorAll('.cur').forEach(el => el.classList.remove('cur'));
-  if (spans[pos]) spans[pos].classList.add('cur');
-  kb.showNext(isFinished(run) ? null : run.target[pos]);
-  scrollToCurrent(pos);
-}
-
-function scrollToCurrent(pos) {
-  const el = spans[Math.min(pos, spans.length - 1)];
-  if (!el) return;
-  const lineHeight = parseFloat(getComputedStyle(passageEl).lineHeight);
-  const padTop = parseFloat(getComputedStyle(passageEl).paddingTop);
-  // keep the current line as the second visible line
-  passageEl.scrollTop = Math.max(0, el.offsetTop - padTop - lineHeight);
-}
-
-function fmtTime(ms) {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
-
-function updateStats() {
-  const now = performance.now();
-  const s = summarize(run, now);
-  if (mode === 'test') {
-    $('timeLabel').textContent = 'Time left';
-    $('statTime').textContent = fmtTime(TEST_MS - s.ms);
-  } else {
-    $('timeLabel').textContent = 'Time';
-    $('statTime').textContent = fmtTime(s.ms);
-  }
-  // WPM jumps around in the first seconds, so wait a moment before showing it
-  $('statWpm').textContent = s.ms >= 3000 ? String(Math.round(s.wpm)) : '–';
-  $('statAcc').textContent = `${Math.round(s.accuracy)}%`;
-  $('speedBox').hidden = !$('optSpeed').checked;
-}
-
-function tick() {
-  const now = performance.now();
-  if (isTimeUp(run, now)) {
-    finishRun(run, now);
-    showResults();
-    return;
-  }
-  updateStats();
-}
-
-function keyName(k) {
-  return k === ' ' ? 'space' : k;
-}
+$('optCapitals').addEventListener('change', () => { if (mode !== 'home') startPractice(); else practiceView.focus(); });
+$('optSpeed').addEventListener('change', e => {
+  current.settings.showSpeed = e.target.checked;
+  save();
+  practiceView.setShowSpeed(e.target.checked);
+  practiceView.focus();
+});
+$('optKeyboard').addEventListener('change', e => {
+  const v = e.target.value;
+  current.settings.keyboardFade = v === 'hide' ? 'hide' : Number(v);
+  save();
+  practiceView.setKeyboardFade(current.settings.keyboardFade);
+  practiceView.focus();
+});
+$('btnNew').addEventListener('click', () => startPractice());
+$('btnAgain').addEventListener('click', () => startPractice(practiceView.target));
 
 function praiseFor(s) {
   const acc = Math.round(s.accuracy);
@@ -104,38 +416,22 @@ function praiseFor(s) {
   else if (acc >= 90) lines.push(`Steady flying: ${acc}% of your keys were right.`);
   else if (acc >= 75) lines.push(`You kept going to the end, with ${s.correctChars} letters typed correctly.`);
   else lines.push(`You finished! ${s.correctChars} letters typed correctly. Slow and careful will lift your accuracy.`);
-
-  if (previous) {
-    if (speed > Math.round(previous.wpm) && $('optSpeed').checked) {
-      lines.push(`That is ${speed - Math.round(previous.wpm)} words per minute faster than your last try.`);
-    } else if (acc > Math.round(previous.accuracy)) {
-      lines.push(`Your accuracy went up ${acc - Math.round(previous.accuracy)} points since your last try.`);
+  if (lastPractice) {
+    if (current.settings.showSpeed && speed > Math.round(lastPractice.wpm)) {
+      lines.push(`That is ${speed - Math.round(lastPractice.wpm)} words per minute faster than your last try.`);
+    } else if (acc > Math.round(lastPractice.accuracy)) {
+      lines.push(`Your accuracy went up ${acc - Math.round(lastPractice.accuracy)} points since your last try.`);
     }
   }
   return lines.join(' ');
 }
 
-function showResults() {
-  clearInterval(ticker);
-  ticker = null;
-  const s = summarize(run, performance.now());
-  updateStats();
-  kb.showNext(null);
-
+function showPracticeResults(s) {
   $('praise').textContent = praiseFor(s);
   const big = $('resultStats');
   big.innerHTML = '';
-  const items = [['Accuracy', `${Math.round(s.accuracy)}%`], ['Time', fmtTime(s.ms)]];
-  if ($('optSpeed').checked) items.unshift(['Words per minute', String(Math.round(s.wpm))]);
-  for (const [label, value] of items) {
-    const d = document.createElement('div');
-    d.className = 'stat';
-    d.innerHTML = '<span class="label"></span><span class="value"></span>';
-    d.querySelector('.label').textContent = label;
-    d.querySelector('.value').textContent = value;
-    big.appendChild(d);
-  }
-
+  if (current.settings.showSpeed) big.append(card('Words per minute', String(Math.round(s.wpm))));
+  big.append(card('Accuracy', `${Math.round(s.accuracy)}%`), card('Time', fmtTime(s.ms)));
   const pk = $('practiceKeys');
   pk.innerHTML = '';
   if (s.weakKeys.length) {
@@ -143,80 +439,18 @@ function showResults() {
     for (const k of s.weakKeys) {
       const span = document.createElement('span');
       span.className = 'k';
-      span.textContent = keyName(k);
+      span.textContent = k === ' ' ? 'space' : k;
       pk.appendChild(span);
     }
   } else {
     pk.textContent = 'Every key was right the first time. Wonderful!';
   }
-
-  hintEl.textContent = '';
-  resultsEl.hidden = false;
-  previous = s;
+  $('results').hidden = false;
+  lastPractice = s;
   $('btnNew').focus();
 }
 
-function onKey(e) {
-  if (!run || isFinished(run)) return;
-  const tag = e.target && e.target.tagName;
-  if (tag === 'SELECT' || tag === 'INPUT') return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+/* ---------- start ---------- */
 
-  const printable = e.key.length === 1;
-  if (!printable && e.key !== 'Backspace') return;
-  e.preventDefault(); // stop space scrolling, quick-find, button presses
-
-  if (e.getModifierState && e.getModifierState('CapsLock')) {
-    hintEl.className = 'hint caps';
-    hintEl.textContent = 'Caps Lock is on. Use Shift for capital letters.';
-  } else if (run.startTime !== null || hintEl.classList.contains('caps')) {
-    hintEl.className = 'hint';
-    hintEl.textContent = '';
-  }
-
-  const now = performance.now();
-  const r = applyKey(run, e.key, now);
-  if (r.result === 'correct' || r.result === 'error') {
-    const i = run.typed.length - 1;
-    spans[i].className = r.result === 'correct' ? 'ch ok' : 'ch err';
-    kb.flash(e.key, r.result === 'correct');
-    if (!ticker) ticker = setInterval(tick, 200);
-  } else if (r.result === 'backspace') {
-    spans[run.typed.length].className = 'ch todo';
-  }
-
-  if (isFinished(run)) {
-    markCurrent();
-    showResults();
-    return;
-  }
-  markCurrent();
-  updateStats();
-}
-
-document.addEventListener('keydown', onKey);
-
-document.querySelectorAll('[data-mode]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    mode = btn.dataset.mode;
-    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-    btn.blur();
-    start();
-  });
-});
-
-$('optCapitals').addEventListener('change', () => { if (mode !== 'home') start(); else passageEl.focus(); });
-$('optSpeed').addEventListener('change', () => { updateStats(); passageEl.focus(); });
-$('optKeyboard').addEventListener('change', e => {
-  const v = e.target.value;
-  $('keyboard').classList.toggle('hidden', v === 'hide');
-  if (v !== 'hide') kb.setFade(Number(v));
-  passageEl.focus();
-});
-$('btnNew').addEventListener('click', () => start());
-$('btnAgain').addEventListener('click', () => start(run.target));
-
-passageEl.addEventListener('focus', () => passageEl.classList.add('focused'));
-passageEl.addEventListener('blur', () => passageEl.classList.remove('focused'));
-
-start();
+loadVoices().then(v => { voices = v; });
+renderPicker();
