@@ -84,10 +84,12 @@ test('backups: importing decides add, replace, or full', () => {
   const a = createProfile({ nickname: 'Wren', avatar: 'robin' });
   const b = createProfile({ nickname: 'Kestrel', avatar: 'owl' });
   const c = createProfile({ nickname: 'Puffin', avatar: 'puffin' });
+  const d = createProfile({ nickname: 'Tern', avatar: 'penguin' });
   assertEqual(importAction([], a), 'add');
   assertEqual(importAction([a], a), 'replace');
-  assertEqual(MAX_PROFILES, 2);
-  assertEqual(importAction([a, b], c), 'full');
+  assertEqual(MAX_PROFILES, 3);
+  assertEqual(importAction([a, b], c), 'add');
+  assertEqual(importAction([a, b, c], d), 'full');
 });
 
 test('storage: profiles save, load and delete; index keeps order', () => {

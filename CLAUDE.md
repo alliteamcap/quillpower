@@ -63,12 +63,14 @@ images/birds/        bird images (later phases)
 - Profile fields: `id, nickname, avatar, createdAt, accuracyTarget (90), level (1-3), wordsPerSession, keyboardStage,
   baseline, spelling.words, cycle {number, session, lastSessionDate, history}, streak, typing {history, keys, checks},
   feathers, birds, settings {voice, rate, keyboardFade, showSpeed, largeText, font, mute}, lastBackupAt`.
-- Max 2 profiles (`MAX_PROFILES`). Older backups are filled with defaults (`withDefaults`).
+- Max 3 profiles (`MAX_PROFILES`): two children plus one tester. Older backups are filled with defaults (`withDefaults`).
 - Backup file: `{ app: "QuillPower", type: "profile", schema, exportedAt, profile }`,
   named `QuillPower backup <nickname> YYYY MM DD.json`. Same id on restore = replace (after confirm).
 - Saving a backup uses the save dialog (`showSaveFilePicker`, id `quillpowerbackups`, so Chrome/Edge reopen the last folder);
-  browsers without it download to Downloads. On this laptop the parent's folder is `Documents\QuillPower backups` (outside the repo).
-- Avatars: robin, blue jay, cardinal, owl, puffin, peregrine falcon, penguin. Unknown avatar ids fall back to robin.
+  browsers without it download to Downloads. On this laptop the parent's folder is `C:\ProjectsAI\QuillPower\QuillPower backups`,
+  inside the project but git-ignored (`QuillPower backup*`). Never commit it; check `git status` before every commit.
+- Avatars (js/avatars.js, species-specific SVG): robin, blue jay, cardinal, great horned owl, puffin, peregrine falcon,
+  emperor penguin, blue-footed booby. Unknown avatar ids fall back to robin.
 
 ## Baseline check rules
 

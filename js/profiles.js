@@ -1,7 +1,7 @@
 // Pure profile logic: create, validate, record results, backup files.
 // No names or progress ever go into the repo: profiles live only in the browser.
 
-export const MAX_PROFILES = 2;
+export const MAX_PROFILES = 3; // two children + one tester
 export const PROFILE_SCHEMA = 1;
 export const DEFAULT_ACCURACY_TARGET = 90;
 const HISTORY_CAP = 500;

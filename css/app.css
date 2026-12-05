@@ -178,6 +178,7 @@ select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); b
   padding: 10px 12px; border: 2px solid var(--line); border-radius: 16px; background: var(--panel); width: 120px;
 }
 .avatar-choice input { position: absolute; opacity: 0; }
+.avatar-choice span { text-align: center; line-height: 1.3; }
 .avatar-choice:has(input:checked) { border-color: var(--forest); box-shadow: 0 0 0 3px var(--forest-soft); font-weight: 700; }
 .avatar-choice:has(input:focus-visible) { outline: 3px solid var(--sky); outline-offset: 2px; }
 
